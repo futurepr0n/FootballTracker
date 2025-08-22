@@ -1,0 +1,252 @@
+/* TDPredictionCard.css */
+.td-prediction-card {
+  min-height: 400px;
+  max-height: 600px;
+}
+
+.td-prediction-card .glass-card-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.td-prediction-card .glass-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.td-prediction-card .glass-header h3 {
+  margin: 0;
+  color: #FF6B35;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.td-prediction-card .header-controls {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.td-prediction-card .sort-select {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  font-size: 0.85rem;
+}
+
+.td-prediction-card .show-all-btn {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid rgba(255, 107, 53, 0.5);
+  border-radius: 4px;
+  background: rgba(255, 107, 53, 0.1);
+  color: #FF6B35;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.td-prediction-card .show-all-btn:hover {
+  background: rgba(255, 107, 53, 0.2);
+}
+
+.td-prediction-card .scrollable-container {
+  flex: 1;
+  overflow-y: auto;
+  margin-bottom: 1rem;
+}
+
+.td-prediction-card .predictions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.td-prediction-card .prediction-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.td-prediction-card .prediction-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 107, 53, 0.3);
+}
+
+.td-prediction-card .player-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.td-prediction-card .player-name {
+  font-weight: 600;
+  color: white;
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+
+.td-prediction-card .player-details {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.td-prediction-card .team-badge,
+.td-prediction-card .position-badge {
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: white;
+}
+
+.td-prediction-card .prediction-stats {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex: 1;
+}
+
+.td-prediction-card .stat-item {
+  text-align: center;
+  min-width: 50px;
+}
+
+.td-prediction-card .stat-label {
+  display: block;
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 0.1rem;
+}
+
+.td-prediction-card .stat-value {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: white;
+}
+
+.td-prediction-card .stat-value.primary {
+  color: #FF6B35;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.td-prediction-card .stat-value.confidence {
+  color: #4CAF50;
+}
+
+.td-prediction-card .td-score-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 0 0 8px 8px;
+  overflow: hidden;
+}
+
+.td-prediction-card .score-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+  position: relative;
+}
+
+.td-prediction-card .score-text {
+  position: absolute;
+  right: 4px;
+  top: -20px;
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 600;
+}
+
+.td-prediction-card .no-data {
+  text-align: center;
+  padding: 2rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.td-prediction-card .no-data p {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+}
+
+.td-prediction-card .no-data small {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.td-prediction-card .card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.td-prediction-card .footer-stats {
+  display: flex;
+  gap: 1rem;
+}
+
+.td-prediction-card .update-time {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.td-prediction-card .loading-spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+}
+
+.td-prediction-card .spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid rgba(255, 107, 53, 0.3);
+  border-top: 3px solid #FF6B35;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .td-prediction-card .prediction-item {
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: stretch;
+    padding-bottom: 1rem;
+  }
+  
+  .td-prediction-card .prediction-stats {
+    justify-content: space-around;
+    gap: 0.5rem;
+  }
+  
+  .td-prediction-card .stat-item {
+    min-width: 60px;
+  }
+}

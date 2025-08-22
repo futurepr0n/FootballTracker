@@ -1,0 +1,26 @@
+{
+  "game_info": {
+    "game_id": "401772971",
+    "date": "2025-08-01T20:00:00Z",
+    "status": {
+      "type": {
+        "description": "Final"
+      }
+    },
+    "venue": {
+      "fullName": "Lambeau Field"
+    }
+  },
+  "team_stats": {
+    "GB": {
+      "home_away": "home",
+      "score": 10,
+      "team_name": "Green Bay Packers"
+    },
+    "NYJ": {
+      "home_away": "away", 
+      "score": 30,
+      "team_name": "New York Jets"
+    }
+  }
+}

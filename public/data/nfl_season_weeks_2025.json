@@ -1,0 +1,55 @@
+{
+  "generated": "2025-08-14T12:26:24.481Z",
+  "seasonYear": 2025,
+  "currentYear": 2025,
+  "weekCount": 4,
+  "firstWeek": {
+    "seasonType": 1,
+    "week": 1,
+    "year": 2025,
+    "description": "Preseason Week 1",
+    "startDate": "2025-08-15"
+  },
+  "lastWeek": {
+    "seasonType": 1,
+    "week": 4,
+    "year": 2025,
+    "description": "Preseason Week 4",
+    "startDate": "2025-09-05"
+  },
+  "gameWeeks": [
+    {
+      "seasonType": 1,
+      "week": 1,
+      "year": 2025,
+      "description": "Preseason Week 1",
+      "startDate": "2025-08-15"
+    },
+    {
+      "seasonType": 1,
+      "week": 2,
+      "year": 2025,
+      "description": "Preseason Week 2",
+      "startDate": "2025-08-22"
+    },
+    {
+      "seasonType": 1,
+      "week": 3,
+      "year": 2025,
+      "description": "Preseason Week 3",
+      "startDate": "2025-08-29"
+    },
+    {
+      "seasonType": 1,
+      "week": 4,
+      "year": 2025,
+      "description": "Preseason Week 4",
+      "startDate": "2025-09-05"
+    }
+  ],
+  "structure": {
+    "preseason": 4,
+    "regularSeason": 0,
+    "playoffs": 0
+  }
+}

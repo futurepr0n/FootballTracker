@@ -1,0 +1,26 @@
+{
+  "game_info": {
+    "game_id": "401773000",
+    "date": "2025-08-16T20:00:00Z", 
+    "status": {
+      "type": {
+        "description": "Final"
+      }
+    },
+    "venue": {
+      "fullName": "Lucas Oil Stadium"
+    }
+  },
+  "team_stats": {
+    "IND": {
+      "home_away": "home",
+      "score": 21,
+      "team_name": "Indianapolis Colts"
+    },
+    "ARI": {
+      "home_away": "away",
+      "score": 14,
+      "team_name": "Arizona Cardinals"
+    }
+  }
+}

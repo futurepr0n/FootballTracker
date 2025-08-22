@@ -1,0 +1,366 @@
+/* Passing Leaders Card Styling */
+.passing-leaders-card {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border: 2px solid #4CAF50;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 6px rgba(76, 175, 80, 0.1);
+}
+
+.passing-leaders-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 15px rgba(76, 175, 80, 0.2);
+  border-color: #45a049;
+}
+
+.passing-leaders-card .card-header {
+  background: linear-gradient(135deg, #4CAF50 0%, #2e7d32 100%);
+  color: white;
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 3px solid #45a049;
+}
+
+.passing-leaders-card .card-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.passing-leaders-card .data-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.passing-leaders-card .card-content {
+  padding: 0;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+/* Loading and Error States */
+.passing-leaders-card .loading-spinner {
+  padding: 40px 20px;
+  text-align: center;
+  color: #4CAF50;
+  font-weight: 600;
+}
+
+.passing-leaders-card .error-message {
+  padding: 30px 20px;
+  text-align: center;
+  color: #dc3545;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.passing-leaders-card .error-icon {
+  font-size: 1.2rem;
+}
+
+/* No Data State */
+.passing-leaders-card .no-data-message {
+  padding: 40px 20px;
+  text-align: center;
+  color: #6c757d;
+}
+
+.passing-leaders-card .no-data-icon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+  opacity: 0.6;
+}
+
+.passing-leaders-card .no-data-text {
+  font-weight: 600;
+  font-size: 1rem;
+  color: #495057;
+  margin-bottom: 6px;
+}
+
+.passing-leaders-card .no-data-subtitle {
+  font-size: 0.9rem;
+  color: #868e96;
+}
+
+/* Table Header */
+.passing-leaders-card .leaders-table-header {
+  display: grid;
+  grid-template-columns: 50px 1fr 60px 250px;
+  padding: 12px 20px;
+  background: rgba(76, 175, 80, 0.05);
+  border-bottom: 1px solid rgba(76, 175, 80, 0.1);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #4CAF50;
+}
+
+.passing-leaders-card .rank-header,
+.passing-leaders-card .player-header,
+.passing-leaders-card .team-header {
+  display: flex;
+  align-items: center;
+}
+
+.passing-leaders-card .stats-header {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.passing-leaders-card .stat-column {
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+/* Leaders List */
+.passing-leaders-card .leaders-list {
+  padding: 8px 0;
+}
+
+.passing-leaders-card .leader-item {
+  display: grid;
+  grid-template-columns: 50px 1fr 60px 250px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #e9ecef;
+  transition: background-color 0.2s ease;
+  align-items: center;
+}
+
+.passing-leaders-card .leader-item:hover {
+  background-color: rgba(76, 175, 80, 0.05);
+}
+
+.passing-leaders-card .leader-item:last-child {
+  border-bottom: none;
+}
+
+/* Player Rank */
+.passing-leaders-card .player-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.passing-leaders-card .rank-number {
+  background: #4CAF50;
+  color: white;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* Player Info */
+.passing-leaders-card .player-info {
+  padding-left: 12px;
+}
+
+.passing-leaders-card .player-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #495057;
+  margin-bottom: 2px;
+}
+
+.passing-leaders-card .player-games {
+  font-size: 0.75rem;
+  color: #6c757d;
+}
+
+/* Player Team */
+.passing-leaders-card .player-team {
+  display: flex;
+  justify-content: center;
+}
+
+.passing-leaders-card .team-abbreviation {
+  background: #2e7d32;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Player Stats */
+.passing-leaders-card .player-stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.passing-leaders-card .stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.passing-leaders-card .stat-value {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #495057;
+  margin-bottom: 2px;
+}
+
+.passing-leaders-card .primary-stat {
+  color: #4CAF50;
+  font-size: 1rem;
+}
+
+.passing-leaders-card .stat-label {
+  font-size: 0.7rem;
+  color: #6c757d;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+/* Card Footer */
+.passing-leaders-card .card-footer {
+  padding: 12px 20px;
+  background: rgba(76, 175, 80, 0.05);
+  border-top: 1px solid rgba(76, 175, 80, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.passing-leaders-card .data-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #6c757d;
+}
+
+.passing-leaders-card .filter-indicator {
+  color: #4CAF50;
+  font-weight: 600;
+}
+
+.passing-leaders-card .stats-note {
+  font-size: 0.75rem;
+  color: #868e96;
+  font-style: italic;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+  .passing-leaders-card .card-header {
+    padding: 12px 16px;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .passing-leaders-card .card-header h3 {
+    font-size: 1rem;
+  }
+
+  .passing-leaders-card .leaders-table-header {
+    grid-template-columns: 40px 1fr 50px 200px;
+    padding: 10px 16px;
+    font-size: 0.8rem;
+  }
+
+  .passing-leaders-card .leader-item {
+    grid-template-columns: 40px 1fr 50px 200px;
+    padding: 10px 16px;
+  }
+
+  .passing-leaders-card .rank-number {
+    width: 24px;
+    height: 24px;
+    font-size: 0.8rem;
+  }
+
+  .passing-leaders-card .player-name {
+    font-size: 0.9rem;
+  }
+
+  .passing-leaders-card .player-games {
+    font-size: 0.7rem;
+  }
+
+  .passing-leaders-card .team-abbreviation {
+    font-size: 0.75rem;
+    padding: 1px 6px;
+  }
+
+  .passing-leaders-card .player-stats {
+    gap: 4px;
+  }
+
+  .passing-leaders-card .stat-value {
+    font-size: 0.85rem;
+  }
+
+  .passing-leaders-card .primary-stat {
+    font-size: 0.9rem;
+  }
+
+  .passing-leaders-card .stat-label {
+    font-size: 0.65rem;
+  }
+
+  .passing-leaders-card .card-footer {
+    padding: 10px 16px;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+  }
+
+  .passing-leaders-card .data-source {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+
+/* Tablet Responsiveness */
+@media (max-width: 992px) and (min-width: 769px) {
+  .passing-leaders-card .leaders-table-header,
+  .passing-leaders-card .leader-item {
+    grid-template-columns: 45px 1fr 55px 220px;
+  }
+
+  .passing-leaders-card .player-stats {
+    gap: 6px;
+  }
+}
+
+/* Scrollbar Styling */
+.passing-leaders-card .card-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.passing-leaders-card .card-content::-webkit-scrollbar-track {
+  background: #f1f3f4;
+}
+
+.passing-leaders-card .card-content::-webkit-scrollbar-thumb {
+  background: #4CAF50;
+  border-radius: 3px;
+}
+
+.passing-leaders-card .card-content::-webkit-scrollbar-thumb:hover {
+  background: #45a049;
+}

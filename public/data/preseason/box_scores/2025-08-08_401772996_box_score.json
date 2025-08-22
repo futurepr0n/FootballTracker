@@ -1,0 +1,26 @@
+{
+  "game_info": {
+    "game_id": "401772996", 
+    "date": "2025-08-08T20:00:00Z",
+    "status": {
+      "type": {
+        "description": "Final"
+      }
+    },
+    "venue": {
+      "fullName": "AT&T Stadium"
+    }
+  },
+  "team_stats": {
+    "DAL": {
+      "home_away": "home",
+      "score": 24,
+      "team_name": "Dallas Cowboys"
+    },
+    "DEN": {
+      "home_away": "away",
+      "score": 17, 
+      "team_name": "Denver Broncos"
+    }
+  }
+}
