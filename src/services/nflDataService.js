@@ -250,15 +250,43 @@ class NFLDataService {
   }
 
   /**
-   * Load recent games data (from API)
+   * Load recent games data (from API and weekly files)
    */
-  async loadRecentGames() {
+  async loadRecentGames(limit = 50) {
     try {
-      const response = await fetch('http://localhost:9000/api/games/recent?limit=20');
-      const data = await response.json();
-      return data.games || []; // Return games array directly
+      // First try the API
+      const response = await fetch(`http://localhost:9000/api/games/recent?limit=${limit}`);
+      if (response.ok) {
+        const data = await response.json();
+        if (data.games && data.games.length > 0) {
+          return data.games;
+        }
+      }
     } catch (error) {
       console.warn('API not available for recent games:', error);
+    }
+    
+    // Fallback to loading from weekly files
+    try {
+      const games = [];
+      
+      // Load preseason weeks 1-3
+      for (let week = 1; week <= 3; week++) {
+        try {
+          const weekData = await this.fetchWithCache(`/data/preseason_week_${week}_2025.json`);
+          if (weekData && weekData.games) {
+            games.push(...weekData.games);
+          }
+        } catch (weekError) {
+          console.warn(`Could not load preseason week ${week}:`, weekError);
+        }
+      }
+      
+      console.log(`Loaded ${games.length} games from weekly files`);
+      return games.slice(0, limit); // Apply limit
+      
+    } catch (fallbackError) {
+      console.warn('Could not load games from weekly files:', fallbackError);
       return [];
     }
   }
