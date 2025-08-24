@@ -8,12 +8,43 @@ import nflDataService from '../services/nflDataService';
 import GameCard from './GameCard';
 import './Games.css';
 
+// Helper function to get current NFL week - simplified to just show current data
+const getCurrentNFLWeek = () => {
+  // Return null to indicate "show all current games" instead of filtering by week
+  // This avoids the hardcoded date arithmetic that was causing "Preseason Week 4" issues
+  return null;
+};
+
+// Helper function to get current NFL season type
+const getCurrentNFLSeason = () => {
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  
+  // Preseason: August
+  const preseasonStart = new Date(currentYear, 7, 1); // August 1
+  const preseasonEnd = new Date(currentYear, 7, 31); // August 31
+  
+  // Regular season: September - January
+  const regularSeasonStart = new Date(currentYear, 8, 5); // September 5
+  const regularSeasonEnd = new Date(currentYear + 1, 0, 31); // January 31 next year
+  
+  if (now >= preseasonStart && now <= preseasonEnd) {
+    return 'preseason';
+  } else if (now >= regularSeasonStart && now <= regularSeasonEnd) {
+    return 'regular';
+  } else {
+    // Default to preseason if outside normal season
+    return 'preseason';
+  }
+};
+
 const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedWeek, setSelectedWeek] = useState(currentWeek || 1);
-  const [selectedSeason, setSelectedSeason] = useState(currentSeasonType || 'preseason');
+  const [selectedWeek, setSelectedWeek] = useState(currentWeek || getCurrentNFLWeek());
+  const [selectedSeason, setSelectedSeason] = useState(currentSeasonType || getCurrentNFLSeason());
   const [selectedTeamFilter, setSelectedTeamFilter] = useState('ALL');
+  const [includeMatchup, setIncludeMatchup] = useState(false);
   const [games, setGames] = useState([]);
   const [teams, setTeams] = useState({});
   const [preseasonGames, setPreseasonGames] = useState([]);
@@ -41,7 +72,7 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
       loadGamesData();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedWeek, selectedSeason, selectedTeamFilter, preseasonGames]);
+  }, [selectedWeek, selectedSeason, selectedTeamFilter, includeMatchup, preseasonGames]);
 
   const loadInitialData = async () => {
     try {
@@ -88,18 +119,68 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
 
       let gamesData = [];
 
+      // Use API method - load ALL games without week filtering first
       if (selectedSeason === 'preseason') {
-        gamesData = await loadPreseasonSchedule();
+        gamesData = await nflDataService.loadRecentGames(50); // Get all available games
+        
+        console.log('Games received from API:', gamesData.length, gamesData);
+        
+        // Don't filter by week initially - let user see all games
+        // Filter by selected week only if user specifically selects a week
+        if (selectedWeek && selectedWeek !== getCurrentNFLWeek()) {
+          console.log('Filtering for selected week:', selectedWeek);
+          const filteredGames = filterPreseasonGamesByWeek(gamesData, selectedWeek);
+          console.log('Games after filtering:', filteredGames.length, filteredGames);
+          gamesData = filteredGames;
+        }
       } else {
+        // For regular season, still try the old method as fallback
         gamesData = await loadRegularSeasonSchedule();
       }
 
-      // Apply team filter
+      // Apply team filter with matchup logic
       if (selectedTeamFilter !== 'ALL') {
-        gamesData = gamesData.filter(game => 
-          game.home_team === selectedTeamFilter || 
-          game.away_team === selectedTeamFilter
-        );
+        if (includeMatchup) {
+          // Find the opponent team for the selected team's games
+          const selectedTeamGames = gamesData.filter(game => 
+            game.home_team?.abbreviation === selectedTeamFilter || 
+            game.away_team?.abbreviation === selectedTeamFilter ||
+            game.home_team === selectedTeamFilter || 
+            game.away_team === selectedTeamFilter
+          );
+          
+          // Get all opponents of the selected team
+          const opponents = new Set();
+          selectedTeamGames.forEach(game => {
+            const homeTeam = game.home_team?.abbreviation || game.home_team;
+            const awayTeam = game.away_team?.abbreviation || game.away_team;
+            
+            if (homeTeam === selectedTeamFilter) {
+              opponents.add(awayTeam);
+            } else {
+              opponents.add(homeTeam);
+            }
+          });
+          
+          // Show games involving selected team OR any of their opponents
+          gamesData = gamesData.filter(game => {
+            const homeTeam = game.home_team?.abbreviation || game.home_team;
+            const awayTeam = game.away_team?.abbreviation || game.away_team;
+            
+            return homeTeam === selectedTeamFilter || 
+                   awayTeam === selectedTeamFilter ||
+                   opponents.has(homeTeam) ||
+                   opponents.has(awayTeam);
+          });
+        } else {
+          // Standard filter: only games involving selected team
+          gamesData = gamesData.filter(game => {
+            const homeTeam = game.home_team?.abbreviation || game.home_team;
+            const awayTeam = game.away_team?.abbreviation || game.away_team;
+            
+            return homeTeam === selectedTeamFilter || awayTeam === selectedTeamFilter;
+          });
+        }
       }
 
       setGames(gamesData);
@@ -107,7 +188,7 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
       console.error('Error loading games data:', err);
       
       if (selectedSeason === 'preseason') {
-        setError('Unable to load preseason games. Please check if the data files are available.');
+        setError('Unable to load preseason games. Please check if the API is running on localhost:9000.');
       } else {
         setError(`No regular season data available for Week ${selectedWeek}. Regular season schedule data may not be loaded yet.`);
       }
@@ -189,100 +270,6 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
     }
   };
 
-  const loadPreseasonSchedule = async () => {
-    try {
-      // First, try to load scheduled games from the schedule data
-      let scheduledGames = [];
-      try {
-        scheduledGames = await nflDataService.getGamesForWeek(selectedWeek, 'preseason');
-        console.log(`📅 Found ${scheduledGames.length} scheduled games for preseason week ${selectedWeek}`);
-      } catch (scheduleError) {
-        console.warn('Could not load scheduled games, falling back to completed games only');
-      }
-
-      // Also load completed games from box score files
-      const completedGames = [];
-
-      // Process completed preseason games (for historical weeks)
-      for (let game of preseasonGames) {
-        try {
-          const boxScoreData = await nflDataService.fetchWithCache(`/data/preseason/box_scores/${game.filename}_box_score.json`);
-          
-          // Format game date properly
-          const gameDate = boxScoreData.game_info?.date || game.date;
-          const formattedDate = gameDate.includes('T') ? gameDate.split('T')[0] : game.date;
-          
-          const gameInfo = {
-            game_id: boxScoreData.game_info?.game_id || game.game_id,
-            game_date: formattedDate,
-            status: boxScoreData.game_info?.status?.type?.description || 'Final',
-            venue: boxScoreData.game_info?.venue?.fullName || 'Stadium TBD',
-            game_time: '8:00 PM EST', // Default for preseason games
-            home_team: null,
-            away_team: null,
-            home_score: null,
-            away_score: null,
-            source: 'completed' // Mark as completed game
-          };
-
-          // Extract team information from team_stats
-          if (boxScoreData.team_stats) {
-            const teamEntries = Object.entries(boxScoreData.team_stats);
-            if (teamEntries.length >= 2) {
-              const [team1, team1Data] = teamEntries[0];
-              const [team2, team2Data] = teamEntries[1];
-
-              if (team1Data.home_away === 'home') {
-                gameInfo.home_team = team1;
-                gameInfo.away_team = team2;
-                gameInfo.home_score = team1Data.score;
-                gameInfo.away_score = team2Data.score;
-              } else {
-                gameInfo.home_team = team2;
-                gameInfo.away_team = team1;
-                gameInfo.home_score = team2Data.score;
-                gameInfo.away_score = team1Data.score;
-              }
-            }
-          }
-
-          completedGames.push(gameInfo);
-        } catch (gameErr) {
-          console.warn(`Failed to load game ${game.filename}:`, gameErr);
-        }
-      }
-
-      // Combine scheduled and completed games, removing duplicates
-      const allGames = [...scheduledGames];
-      
-      // Add completed games that aren't already in scheduled games
-      for (const completedGame of completedGames) {
-        const isDuplicate = scheduledGames.some(sg => 
-          sg.game_id === completedGame.game_id || 
-          (sg.game_date === completedGame.game_date && 
-           sg.home_team === completedGame.home_team && 
-           sg.away_team === completedGame.away_team)
-        );
-        
-        if (!isDuplicate) {
-          allGames.push(completedGame);
-        }
-      }
-
-      // Sort games by date (most recent first)
-      let sortedGames = allGames.sort((a, b) => new Date(b.game_date) - new Date(a.game_date));
-      
-      // Filter by preseason week if selectedWeek is set
-      if (selectedWeek && selectedSeason === 'preseason') {
-        sortedGames = filterPreseasonGamesByWeek(sortedGames, selectedWeek);
-      }
-      
-      console.log(`🏈 Final game list for preseason week ${selectedWeek}: ${sortedGames.length} games`);
-      return sortedGames;
-    } catch (err) {
-      throw new Error('Failed to load preseason schedule');
-    }
-  };
 
   // Week navigation is now handled by the parent App component
 
@@ -297,20 +284,20 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
   
   // Helper function to filter preseason games by week
   const filterPreseasonGamesByWeek = (games, week) => {
-    // Define preseason week date ranges based on actual 2025 NFL schedule from ESPN
-    // Week dates verified against ESPN.com/nfl/schedule
+    // Define preseason week date ranges based on actual 2025 NFL schedule
+    // Corrected to 3 weeks total: Aug 1-20 (Weeks 1-2), Aug 21-Sept 3 (Week 3)
     const preseasonWeeks = {
-      1: { start: '2025-08-01', end: '2025-08-14' }, // Aug 1-14 (Early preseason games)
-      2: { start: '2025-08-07', end: '2025-08-14' }, // Aug 7-14 (Week 2 overlaps with Week 1)
-      3: { start: '2025-08-15', end: '2025-08-18' }, // Aug 15-18 (Week 3 games - verified)
-      4: { start: '2025-08-21', end: '2025-08-24' }  // Aug 21-24 (Week 4 games - verified)
+      1: { start: '2025-08-01', end: '2025-08-10' }, // Aug 1-10 (Preseason Week 1)
+      2: { start: '2025-08-11', end: '2025-08-20' }, // Aug 11-20 (Preseason Week 2) 
+      3: { start: '2025-08-21', end: '2025-09-03' }  // Aug 21 - Sept 3 (Preseason Week 3)
     };
     
     const weekRange = preseasonWeeks[week];
     if (!weekRange) return games;
     
     return games.filter(game => {
-      const gameDate = game.game_date;
+      // Handle both old format (game_date) and new API format (date)
+      const gameDate = game.date || game.game_date;
       return gameDate >= weekRange.start && gameDate <= weekRange.end;
     });
   };
@@ -329,12 +316,68 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
   // Helper function to get preseason week date ranges
   const getPreseasonWeekDateRange = (week) => {
     const ranges = {
-      1: 'Aug 1-14, 2025',
-      2: 'Aug 7-14, 2025', 
-      3: 'Aug 15-18, 2025',
-      4: 'Aug 21-24, 2025'
+      1: 'Aug 1-10, 2025',
+      2: 'Aug 11-20, 2025', 
+      3: 'Aug 21 - Sept 3, 2025'
     };
     return ranges[week] || '';
+  };
+
+  // Helper function to get regular season week date ranges
+  const getRegularSeasonWeekDateRange = (week) => {
+    const baseDate = new Date('2025-09-04'); // Week 1 starts Sept 4, 2025
+    const weekStart = new Date(baseDate);
+    weekStart.setDate(baseDate.getDate() + (week - 1) * 7);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 6);
+    
+    const formatDate = (date) => {
+      const month = date.toLocaleDateString('en-US', { month: 'short' });
+      const day = date.getDate();
+      return `${month} ${day}`;
+    };
+    
+    return `${formatDate(weekStart)}-${formatDate(weekEnd)}, 2025`;
+  };
+
+  // Helper function to group games by week for display
+  const groupGamesByWeek = (games, seasonType) => {
+    if (!games || games.length === 0) return {};
+    
+    const grouped = {};
+    
+    games.forEach(game => {
+      const gameDate = game.date || game.game_date;
+      let weekKey = 'Unknown';
+      
+      if (seasonType === 'preseason') {
+        // Determine preseason week based on date
+        if (gameDate >= '2025-08-01' && gameDate <= '2025-08-10') {
+          weekKey = 'Preseason Week 1';
+        } else if (gameDate >= '2025-08-11' && gameDate <= '2025-08-20') {
+          weekKey = 'Preseason Week 2';
+        } else if (gameDate >= '2025-08-21' && gameDate <= '2025-09-03') {
+          weekKey = 'Preseason Week 3';
+        }
+      } else if (seasonType === 'regular') {
+        // Calculate regular season week based on date
+        const startDate = new Date('2025-09-04');
+        const currentDate = new Date(gameDate);
+        const daysDiff = Math.floor((currentDate - startDate) / (1000 * 60 * 60 * 24));
+        const week = Math.floor(daysDiff / 7) + 1;
+        
+        if (week >= 1 && week <= 18) {
+          weekKey = `Week ${week}`;
+        }
+      }
+      
+      if (!grouped[weekKey]) {
+        grouped[weekKey] = [];
+      }
+      grouped[weekKey].push(game);
+    });
+    
+    return grouped;
   };
 
   if (loading && games.length === 0) {
@@ -352,12 +395,13 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
     <div className="games-container">
       <div className="games-header">
         <h2 className="games-title">
-          🏈 NFL {selectedSeason === 'preseason' ? 'Preseason' : `Week ${selectedWeek}`} Games
+          🏈 NFL {selectedWeek ? (selectedSeason === 'preseason' ? `Preseason Week ${selectedWeek}` : `Week ${selectedWeek}`) : 'Current'} Games
         </h2>
         
         <div className="games-controls">
           <div className="games-info">
             <span className="season-indicator">
+              {!selectedWeek && 'Showing Recent Games'}
               {selectedSeason === 'preseason' && selectedWeek && `Preseason Week ${selectedWeek}`}
               {selectedSeason === 'regular' && selectedWeek && `Regular Season Week ${selectedWeek}`}
               {selectedSeason === 'playoffs' && selectedWeek && getPlayoffWeekName(selectedWeek)}
@@ -377,6 +421,19 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
                 </option>
               ))}
             </select>
+            
+            {selectedTeamFilter !== 'ALL' && (
+              <div className="matchup-filter">
+                <label className="matchup-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={includeMatchup}
+                    onChange={(e) => setIncludeMatchup(e.target.checked)}
+                  />
+                  Include Matchup
+                </label>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -398,27 +455,101 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
           <>
             <div className="games-stats">
               <span className="games-count">{games.length} games</span>
-              {selectedSeason === 'preseason' && selectedWeek && (
-                <span className="week-range-indicator">
-                  {getPreseasonWeekDateRange(selectedWeek)}
-                </span>
-              )}
               {selectedTeamFilter !== 'ALL' && (
                 <span className="filter-indicator">
-                  Filtered by {teams[selectedTeamFilter]} ({selectedTeamFilter})
+                  {includeMatchup 
+                    ? `Showing ${teams[selectedTeamFilter]} (${selectedTeamFilter}) and their opponents`
+                    : `Filtered by ${teams[selectedTeamFilter]} (${selectedTeamFilter})`
+                  }
                 </span>
               )}
             </div>
 
-            <div className="games-grid">
-              {games.map((game, index) => (
-                <GameCard
-                  key={game.game_id || index}
-                  game={game}
-                  teams={teams}
-                />
-              ))}
-            </div>
+            {/* Display games grouped by weeks if no specific week is selected */}
+            {!selectedWeek ? (
+              <div className="weekly-games-container">
+                {Object.entries(groupGamesByWeek(games, selectedSeason)).map(([weekKey, weekGames]) => (
+                  <div key={weekKey} className="weekly-games-block">
+                    <div className="weekly-games-header">
+                      <h3 className="weekly-games-title">{weekKey}</h3>
+                      <div className="weekly-games-info">
+                        <span className="weekly-games-count">{weekGames.length} games</span>
+                        {selectedSeason === 'preseason' && weekKey.includes('Week') && (
+                          <span className="weekly-date-range">
+                            {getPreseasonWeekDateRange(parseInt(weekKey.split(' ')[2]))}
+                          </span>
+                        )}
+                        {selectedSeason === 'regular' && weekKey.includes('Week') && (
+                          <span className="weekly-date-range">
+                            {getRegularSeasonWeekDateRange(parseInt(weekKey.split(' ')[1]))}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="games-grid">
+                      {weekGames
+                        .sort((a, b) => {
+                          // Sort by completion status (completed games first) then by date
+                          const aCompleted = a.status === 'completed' || a.home_score != null;
+                          const bCompleted = b.status === 'completed' || b.home_score != null;
+                          
+                          if (aCompleted && !bCompleted) return -1;
+                          if (!aCompleted && bCompleted) return 1;
+                          
+                          const dateA = new Date(a.date || a.game_date);
+                          const dateB = new Date(b.date || b.game_date);
+                          return dateA - dateB;
+                        })
+                        .map((game, index) => (
+                          <GameCard
+                            key={game.game_id || index}
+                            game={game}
+                            teams={teams}
+                          />
+                        ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              /* Display single week games */
+              <div className="single-week-container">
+                <div className="week-info">
+                  {selectedSeason === 'preseason' && (
+                    <span className="week-range-indicator">
+                      {getPreseasonWeekDateRange(selectedWeek)}
+                    </span>
+                  )}
+                  {selectedSeason === 'regular' && (
+                    <span className="week-range-indicator">
+                      {getRegularSeasonWeekDateRange(selectedWeek)}
+                    </span>
+                  )}
+                </div>
+                <div className="games-grid">
+                  {games
+                    .sort((a, b) => {
+                      // Sort by completion status (completed games first) then by date
+                      const aCompleted = a.status === 'completed' || a.home_score != null;
+                      const bCompleted = b.status === 'completed' || b.home_score != null;
+                      
+                      if (aCompleted && !bCompleted) return -1;
+                      if (!aCompleted && bCompleted) return 1;
+                      
+                      const dateA = new Date(a.date || a.game_date);
+                      const dateB = new Date(b.date || b.game_date);
+                      return dateA - dateB;
+                    })
+                    .map((game, index) => (
+                      <GameCard
+                        key={game.game_id || index}
+                        game={game}
+                        teams={teams}
+                      />
+                    ))}
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>
