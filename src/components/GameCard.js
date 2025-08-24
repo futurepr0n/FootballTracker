@@ -60,9 +60,34 @@ const GameCard = ({ game, teams }) => {
     }
   };
 
-  const getTeamName = (teamAbbr) => {
-    if (!teamAbbr || teamAbbr === 'TBD') return 'TBD';
-    return teams[teamAbbr] || teamAbbr;
+  const getTeamName = (team) => {
+    if (!team || team === 'TBD') return 'TBD';
+    
+    // Handle object format from API: {name, abbreviation, score, home_away}
+    if (typeof team === 'object') {
+      const teamAbbr = team.abbreviation || team.name;
+      return teams[teamAbbr] || teamAbbr;
+    }
+    
+    // Handle string format (legacy)
+    return teams[team] || team;
+  };
+
+  const getTeamAbbr = (team) => {
+    if (!team || team === 'TBD') return 'TBD';
+    
+    // Handle object format from API
+    if (typeof team === 'object') {
+      return team.abbreviation || team.name || 'TBD';
+    }
+    
+    // Handle string format (legacy)
+    return team;
+  };
+
+  const getTeamScore = (team) => {
+    if (!team || typeof team !== 'object') return null;
+    return team.score || null;
   };
 
   // const getTeamDisplay = (teamAbbr) => {
@@ -72,13 +97,17 @@ const GameCard = ({ game, teams }) => {
   // };
 
   const statusClass = getStatusClass(game.status);
-  const showScores = statusClass === 'final' && game.home_score !== null && game.away_score !== null;
+  
+  // Get scores from team objects or legacy fields
+  const homeScore = getTeamScore(game.home_team) || game.home_score;
+  const awayScore = getTeamScore(game.away_team) || game.away_score;
+  const showScores = statusClass === 'final' && homeScore !== null && awayScore !== null;
 
   return (
     <div className={`game-card ${statusClass}`}>
       <div className="game-card-header">
         <div className="game-date">
-          {formatGameDate(game.game_date)}
+          {formatGameDate(game.date || game.game_date)}
         </div>
         <div className={`game-status ${statusClass}`}>
           {game.status || 'Scheduled'}
@@ -92,12 +121,12 @@ const GameCard = ({ game, teams }) => {
               {getTeamName(game.away_team)}
             </div>
             <div className="team-abbr">
-              {game.away_team || 'TBD'}
+              {getTeamAbbr(game.away_team)}
             </div>
           </div>
           {showScores && (
             <div className="team-score">
-              {game.away_score}
+              {awayScore}
             </div>
           )}
         </div>
@@ -112,12 +141,12 @@ const GameCard = ({ game, teams }) => {
               {getTeamName(game.home_team)}
             </div>
             <div className="team-abbr">
-              {game.home_team || 'TBD'}
+              {getTeamAbbr(game.home_team)}
             </div>
           </div>
           {showScores && (
             <div className="team-score">
-              {game.home_score}
+              {homeScore}
             </div>
           )}
         </div>

@@ -169,17 +169,112 @@ class NFLDataService {
   }
 
   /**
-   * Load touchdown leaders data
+   * Load touchdown leaders data (from API)
    */
   async loadTouchdownLeaders() {
-    return this.fetchWithCache('/data/preseason/aggregated/touchdown_leaders.json', 'touchdown_leaders');
+    try {
+      // Try new API endpoints first
+      const [rushing, receiving] = await Promise.all([
+        fetch('http://localhost:9000/api/leaderboards/rushing?limit=25').then(r => r.json()),
+        fetch('http://localhost:9000/api/leaderboards/receiving?limit=25').then(r => r.json())
+      ]);
+      
+      // Combine rushing and receiving touchdowns
+      const touchdownLeaders = [
+        ...rushing.leaders.filter(p => p.touchdowns > 0),
+        ...receiving.leaders.filter(p => p.touchdowns > 0)
+      ].sort((a, b) => b.touchdowns - a.touchdowns);
+      
+      return { leaders: touchdownLeaders };
+    } catch (error) {
+      console.warn('API not available, falling back to static data:', error);
+      return this.fetchWithCache('/data/preseason/aggregated/touchdown_leaders.json', 'touchdown_leaders');
+    }
   }
 
   /**
-   * Load interception data
+   * Load interception data (from API)
    */
   async loadInterceptionData() {
-    return this.fetchWithCache('/data/preseason/aggregated/interception_data.json', 'interception_data');
+    try {
+      // Try new API endpoint first
+      const response = await fetch('http://localhost:9000/api/leaderboards/interceptions?limit=25');
+      const data = await response.json();
+      return { leaders: data.leaders };
+    } catch (error) {
+      console.warn('API not available, falling back to static data:', error);
+      return this.fetchWithCache('/data/preseason/aggregated/interception_data.json', 'interception_data');
+    }
+  }
+
+  /**
+   * Load rushing leaders data (from API)
+   */
+  async loadRushingLeaders() {
+    try {
+      const response = await fetch('http://localhost:9000/api/leaderboards/rushing?limit=25');
+      const data = await response.json();
+      return { leaders: data.leaders };
+    } catch (error) {
+      console.warn('API not available for rushing leaders:', error);
+      return { leaders: [] };
+    }
+  }
+
+  /**
+   * Load passing leaders data (from API)
+   */
+  async loadPassingLeaders() {
+    try {
+      const response = await fetch('http://localhost:9000/api/leaderboards/passing?limit=25');
+      const data = await response.json();
+      return { leaders: data.leaders };
+    } catch (error) {
+      console.warn('API not available for passing leaders:', error);
+      return { leaders: [] };
+    }
+  }
+
+  /**
+   * Load receiving leaders data (from API)
+   */
+  async loadReceivingLeaders() {
+    try {
+      const response = await fetch('http://localhost:9000/api/leaderboards/receiving?limit=25');
+      const data = await response.json();
+      return { leaders: data.leaders };
+    } catch (error) {
+      console.warn('API not available for receiving leaders:', error);
+      return { leaders: [] };
+    }
+  }
+
+  /**
+   * Load recent games data (from API)
+   */
+  async loadRecentGames() {
+    try {
+      const response = await fetch('http://localhost:9000/api/games/recent?limit=20');
+      const data = await response.json();
+      return data.games || []; // Return games array directly
+    } catch (error) {
+      console.warn('API not available for recent games:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Load interception leaders data (from API)
+   */
+  async loadInterceptionLeaders() {
+    try {
+      const response = await fetch('http://localhost:9000/api/leaderboards/interceptions?limit=25');
+      const data = await response.json();
+      return { leaders: data.leaders };
+    } catch (error) {
+      console.warn('API not available for interception leaders:', error);
+      return { leaders: [] };
+    }
   }
 
   /**
@@ -460,6 +555,7 @@ class NFLDataService {
     
     return teams;
   }
+
 
   /**
    * Clear cache

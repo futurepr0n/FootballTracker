@@ -14,6 +14,42 @@ const Dashboard = ({ currentWeek, currentSeason }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedTeam, setSelectedTeam] = useState('ALL');
+  const [includeMatchup, setIncludeMatchup] = useState(false);
+  const [matchupTeam, setMatchupTeam] = useState(null);
+
+  // Function to find opponent team
+  const findOpponentTeam = async (teamCode) => {
+    if (!teamCode || teamCode === 'ALL') {
+      setMatchupTeam(null);
+      return;
+    }
+
+    try {
+      // Load games for current week to find opponent
+      const games = await nflDataService.getGamesForWeek(currentWeek, 'preseason');
+      
+      for (const game of games) {
+        if (game.home_team === teamCode) {
+          setMatchupTeam(game.away_team);
+          return;
+        } else if (game.away_team === teamCode) {
+          setMatchupTeam(game.home_team);
+          return;
+        }
+      }
+      
+      // If no game found, clear matchup team
+      setMatchupTeam(null);
+    } catch (error) {
+      console.error('Error finding opponent team:', error);
+      setMatchupTeam(null);
+    }
+  };
+
+  // Update matchup team when selected team changes
+  useEffect(() => {
+    findOpponentTeam(selectedTeam);
+  }, [selectedTeam, currentWeek]);
 
   useEffect(() => {
     // Load actual NFL data from centralized data source
@@ -131,6 +167,25 @@ const Dashboard = ({ currentWeek, currentSeason }) => {
               <option key={team} value={team}>{team}</option>
             ))}
           </select>
+          
+          {selectedTeam !== 'ALL' && (
+            <div className="matchup-filter">
+              <label className="matchup-checkbox">
+                <input
+                  type="checkbox"
+                  checked={includeMatchup}
+                  onChange={(e) => setIncludeMatchup(e.target.checked)}
+                />
+                Include Matchup
+              </label>
+              
+              {selectedTeam && matchupTeam && includeMatchup && (
+                <div className="matchup-indicator">
+                  vs {matchupTeam}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -138,8 +193,8 @@ const Dashboard = ({ currentWeek, currentSeason }) => {
       <div className="dashboard-section">
         <h2>Recent Activity</h2>
         <div className="cards-grid recent-activity-grid">
-          <MostRecentTouchdownsCard selectedTeam={selectedTeam} />
-          <MostRecentInterceptionsCard selectedTeam={selectedTeam} />
+          <MostRecentTouchdownsCard selectedTeam={selectedTeam} includeMatchup={includeMatchup} />
+          <MostRecentInterceptionsCard selectedTeam={selectedTeam} includeMatchup={includeMatchup} />
         </div>
       </div>
 
@@ -147,9 +202,9 @@ const Dashboard = ({ currentWeek, currentSeason }) => {
       <div className="dashboard-section">
         <h2>Statistical Leaders</h2>
         <div className="cards-grid leaders-grid">
-          <RushingLeadersCard selectedTeam={selectedTeam} />
-          <PassingLeadersCard selectedTeam={selectedTeam} />
-          <ReceivingLeadersCard selectedTeam={selectedTeam} />
+          <RushingLeadersCard selectedTeam={selectedTeam} includeMatchup={includeMatchup} />
+          <PassingLeadersCard selectedTeam={selectedTeam} includeMatchup={includeMatchup} />
+          <ReceivingLeadersCard selectedTeam={selectedTeam} includeMatchup={includeMatchup} />
         </div>
       </div>
 

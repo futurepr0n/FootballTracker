@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './ReceivingLeadersCard.css';
+import nflDataService from '../../../services/nflDataService';
 
 const ReceivingLeadersCard = ({ selectedTeam }) => {
   const [receivingLeaders, setReceivingLeaders] = useState([]);
@@ -12,13 +13,9 @@ const ReceivingLeadersCard = ({ selectedTeam }) => {
         setLoading(true);
         setError(null);
 
-        const response = await fetch('/data/preseason/aggregated/dashboard_summary.json');
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        let leaders = data.receiving_leaders || [];
+        // Use API endpoint for receiving leaders
+        const data = await nflDataService.loadReceivingLeaders();
+        let leaders = data.leaders || [];
         
         // Filter by selected team if specified
         if (selectedTeam && selectedTeam !== 'ALL') {

@@ -23,11 +23,11 @@ const detectCurrentSeason = () => {
     return { seasonType: 'preseason', week: getCurrentPreseasonWeek(now) };
   }
   // September - Could be preseason or regular season
-  else if (month === 8 && day <= 10) { // Early September = late preseason
+  else if (month === 8 && day <= 3) { // Early September = late preseason (through Sept 3)
     return { seasonType: 'preseason', week: getCurrentPreseasonWeek(now) };
   }
   // September-January - Regular season
-  else if ((month >= 8 && month <= 11) || (month === 0 && day <= 8)) {
+  else if ((month === 8 && day >= 4) || (month >= 9 && month <= 11) || (month === 0 && day <= 8)) {
     return { seasonType: 'regular', week: getCurrentRegularSeasonWeek(now) };
   }
   // January-February - Playoffs
@@ -44,25 +44,30 @@ const getCurrentPreseasonWeek = (date) => {
   const month = date.getMonth();
   const day = date.getDate();
   
-  // Based on 2025 preseason schedule from nfl_season_weeks_2025.json
-  // Official NFL schedule: Week 1 starts Aug 15, Week 2 starts Aug 22, etc.
+  // Calculate week based on corrected NFL preseason schedule (3 weeks total)
+  // Week 1: Aug 7-13, Week 2: Aug 14-20, Week 3: Aug 21-Sept 3
   if (month === 7) { // August
-    if (day >= 1 && day <= 14) return 1; // Aug 1-14 = Week 1 (games start Aug 15)
-    else if (day >= 15 && day <= 21) return 1; // Aug 15-21 = Week 1 
-    else if (day >= 22 && day <= 28) return 2; // Aug 22-28 = Week 2
-    else if (day >= 29 && day <= 31) return 3; // Aug 29-31 = Week 3
+    if (day >= 7 && day <= 13) {
+      return 1; // Aug 7-13 = Week 1
+    } else if (day >= 14 && day <= 20) {
+      return 2; // Aug 14-20 = Week 2  
+    } else if (day >= 21) {
+      return 3; // Aug 21+ = Week 3
+    } else {
+      return 1; // Before Aug 7, default to week 1
+    }
   }
-  else if (month === 8 && day <= 5) { // Early September
-    return 4; // Sep 1-5 = Week 4
+  else if (month === 8 && day <= 3) { // Early September (through Sept 3)
+    return 3; // Sept 1-3 = Week 3
   }
   
-  return 1; // Default to week 1 for current date (Aug 20)
+  return 1; // Default to week 1
 };
 
 const getCurrentRegularSeasonWeek = (date) => {
   // This is a simplified calculation - would need actual NFL schedule data
-  // for precise week calculation. Using September 12, 2025 as estimated Week 1 start
-  const seasonStart = new Date(2025, 8, 12); // Sep 12, 2025
+  // for precise week calculation. Using September 4, 2025 as Week 1 start
+  const seasonStart = new Date(2025, 8, 4); // Sep 4, 2025
   const diffTime = Math.abs(date - seasonStart);
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   const week = Math.max(1, Math.min(18, Math.ceil(diffDays / 7)));
@@ -101,11 +106,11 @@ function App() {
   const getAbsoluteWeek = (seasonType, week) => {
     switch (seasonType) {
       case 'preseason':
-        return week; // Weeks 1-4
+        return week; // Weeks 1-3
       case 'regular':
-        return 4 + week; // Weeks 5-22 (4 preseason + 18 regular)
+        return 3 + week; // Weeks 4-21 (3 preseason + 18 regular)
       case 'playoffs':
-        return 22 + week; // Weeks 23-26 (4 preseason + 18 regular + 4 playoff)
+        return 21 + week; // Weeks 22-25 (3 preseason + 18 regular + 4 playoff)
       default:
         return week;
     }
@@ -114,12 +119,12 @@ function App() {
   // Helper function to convert absolute week number back to season type and week
   const getSeasonFromAbsoluteWeek = (absoluteWeek) => {
     if (absoluteWeek < 1) return null; // Before season starts
-    if (absoluteWeek <= 4) {
+    if (absoluteWeek <= 3) {
       return { seasonType: 'preseason', week: absoluteWeek };
-    } else if (absoluteWeek <= 22) {
-      return { seasonType: 'regular', week: absoluteWeek - 4 };
-    } else if (absoluteWeek <= 26) {
-      return { seasonType: 'playoffs', week: absoluteWeek - 22 };
+    } else if (absoluteWeek <= 21) {
+      return { seasonType: 'regular', week: absoluteWeek - 3 };
+    } else if (absoluteWeek <= 25) {
+      return { seasonType: 'playoffs', week: absoluteWeek - 21 };
     } else {
       return null; // After season ends
     }
@@ -173,7 +178,7 @@ function App() {
   };
 
   const isAtSeasonEnd = () => {
-    return getAbsoluteWeek(currentSeasonType, currentWeek) >= 26; // Total weeks: 4 preseason + 18 regular + 4 playoffs
+    return getAbsoluteWeek(currentSeasonType, currentWeek) >= 25; // Total weeks: 3 preseason + 18 regular + 4 playoffs
   };
 
 

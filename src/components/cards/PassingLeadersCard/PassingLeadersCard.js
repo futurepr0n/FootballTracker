@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import './PassingLeadersCard.css';
+import nflDataService from '../../../services/nflDataService';
 
-const PassingLeadersCard = ({ selectedTeam }) => {
+const PassingLeadersCard = ({ selectedTeam, includeMatchup }) => {
   const [passingLeaders, setPassingLeaders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -12,15 +13,11 @@ const PassingLeadersCard = ({ selectedTeam }) => {
         setLoading(true);
         setError(null);
 
-        const response = await fetch('/data/preseason/aggregated/dashboard_summary.json');
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        let leaders = data.passing_leaders || [];
+        // Use API endpoint for passing leaders
+        const data = await nflDataService.loadPassingLeaders();
+        let leaders = data.leaders || [];
         
-        // Filter by selected team if specified
+        // Filter by selected team if specified (simplified like BaseballTracker)
         if (selectedTeam && selectedTeam !== 'ALL') {
           leaders = leaders.filter(player => player.team === selectedTeam);
         }
@@ -39,7 +36,7 @@ const PassingLeadersCard = ({ selectedTeam }) => {
     };
 
     loadPassingData();
-  }, [selectedTeam]);
+  }, [selectedTeam, includeMatchup]);
 
   const formatCompletionRate = (completions, attempts) => {
     if (!attempts || attempts === 0) return '0.0%';
@@ -172,7 +169,9 @@ const PassingLeadersCard = ({ selectedTeam }) => {
         <div className="data-source">
           <span>🏈 Preseason Stats</span>
           {selectedTeam && selectedTeam !== 'ALL' && (
-            <span className="filter-indicator">• {selectedTeam} Only</span>
+            <span className="filter-indicator">
+              • {selectedTeam} {includeMatchup ? '& Matchup' : 'Only'}
+            </span>
           )}
         </div>
         <div className="stats-note">

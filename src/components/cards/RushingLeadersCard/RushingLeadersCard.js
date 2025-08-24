@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import './RushingLeadersCard.css';
+import nflDataService from '../../../services/nflDataService';
 
-const RushingLeadersCard = ({ selectedTeam }) => {
+const RushingLeadersCard = ({ selectedTeam, includeMatchup }) => {
   const [rushingLeaders, setRushingLeaders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -12,23 +13,23 @@ const RushingLeadersCard = ({ selectedTeam }) => {
         setLoading(true);
         setError(null);
 
-        const response = await fetch('/data/preseason/aggregated/dashboard_summary.json');
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        let leaders = data.rushing_leaders || [];
+        // Use API endpoint for rushing leaders
+        const data = await nflDataService.loadRushingLeaders();
+        let leaders = data.leaders || [];
         
         // Filter out likely non-rushing players (punters, kickers) based on high per-attempt averages
         // Real running backs typically average 3-6 yards per carry, not 40+ like punters
-        leaders = leaders.filter(player => 
-          player.avg < 20 && // Filter out punters with extremely high averages
-          player.attempts >= 3 && // Ensure meaningful sample size
-          player.yards >= 20 // Minimum production threshold
-        );
+        leaders = leaders.filter(player => {
+          const carries = player.carries || player.attempts || 0;
+          const yards = player.yards || 0;
+          const avg = carries > 0 ? yards / carries : 0;
+          
+          return avg < 20 && // Filter out punters with extremely high averages
+                 carries >= 1 && // Any rushing attempt (preseason has limited touches)
+                 yards >= 1; // Any positive production
+        });
         
-        // Filter by selected team if specified
+        // Filter by selected team if specified (simplified like BaseballTracker)
         if (selectedTeam && selectedTeam !== 'ALL') {
           leaders = leaders.filter(player => player.team === selectedTeam);
         }
@@ -47,7 +48,7 @@ const RushingLeadersCard = ({ selectedTeam }) => {
     };
 
     loadRushingData();
-  }, [selectedTeam]);
+  }, [selectedTeam, includeMatchup]);
 
   const formatAverage = (avg) => {
     return avg ? avg.toFixed(1) : '0.0';
@@ -144,17 +145,20 @@ const RushingLeadersCard = ({ selectedTeam }) => {
                     </div>
                     
                     <div className="stat-item attempts-stat">
-                      <span className="stat-value">{player.attempts}</span>
+                      <span className="stat-value">{player.carries || player.attempts || 0}</span>
                       <span className="stat-label">ATT</span>
                     </div>
                     
                     <div className="stat-item average-stat">
-                      <span className="stat-value">{formatAverage(player.avg)}</span>
+                      <span className="stat-value">{formatAverage(
+                        (player.carries || player.attempts) > 0 ? 
+                        player.yards / (player.carries || player.attempts) : 0
+                      )}</span>
                       <span className="stat-label">AVG</span>
                     </div>
                     
                     <div className="stat-item touchdowns-stat">
-                      <span className="stat-value">{player.tds}</span>
+                      <span className="stat-value">{player.touchdowns || player.tds || 0}</span>
                       <span className="stat-label">TD</span>
                     </div>
                   </div>
@@ -169,11 +173,13 @@ const RushingLeadersCard = ({ selectedTeam }) => {
         <div className="data-source">
           <span>🏈 Preseason Stats</span>
           {selectedTeam && selectedTeam !== 'ALL' && (
-            <span className="filter-indicator">• {selectedTeam} Only</span>
+            <span className="filter-indicator">
+              • {selectedTeam} {includeMatchup ? '& Matchup' : 'Only'}
+            </span>
           )}
         </div>
         <div className="stats-note">
-          <span>Minimum 3 attempts, 20+ yards</span>
+          <span>Minimum 1 attempt, 1+ yards</span>
         </div>
       </div>
     </div>

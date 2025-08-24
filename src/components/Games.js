@@ -3,7 +3,7 @@
  * Displays NFL weekly schedules and game results with navigation
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import nflDataService from '../services/nflDataService';
 import GameCard from './GameCard';
 import './Games.css';
@@ -38,7 +38,7 @@ const getCurrentNFLSeason = () => {
   }
 };
 
-const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }) => {
+const Games = ({ currentWeek, currentSeason, currentSeasonType }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedWeek, setSelectedWeek] = useState(currentWeek || getCurrentNFLWeek());
@@ -284,11 +284,11 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
   
   // Helper function to filter preseason games by week
   const filterPreseasonGamesByWeek = (games, week) => {
-    // Define preseason week date ranges based on actual 2025 NFL schedule
-    // Corrected to 3 weeks total: Aug 1-20 (Weeks 1-2), Aug 21-Sept 3 (Week 3)
+    // Define preseason week date ranges based on corrected NFL schedule
+    // Week 1: Aug 7-13, Week 2: Aug 14-20, Week 3: Aug 21-Sept 3
     const preseasonWeeks = {
-      1: { start: '2025-08-01', end: '2025-08-10' }, // Aug 1-10 (Preseason Week 1)
-      2: { start: '2025-08-11', end: '2025-08-20' }, // Aug 11-20 (Preseason Week 2) 
+      1: { start: '2025-08-07', end: '2025-08-13' }, // Aug 7-13 (Preseason Week 1)
+      2: { start: '2025-08-14', end: '2025-08-20' }, // Aug 14-20 (Preseason Week 2) 
       3: { start: '2025-08-21', end: '2025-09-03' }  // Aug 21 - Sept 3 (Preseason Week 3)
     };
     
@@ -316,8 +316,8 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
   // Helper function to get preseason week date ranges
   const getPreseasonWeekDateRange = (week) => {
     const ranges = {
-      1: 'Aug 1-10, 2025',
-      2: 'Aug 11-20, 2025', 
+      1: 'Aug 7-13, 2025',
+      2: 'Aug 14-20, 2025', 
       3: 'Aug 21 - Sept 3, 2025'
     };
     return ranges[week] || '';
@@ -351,10 +351,10 @@ const Games = ({ currentWeek, currentSeason, currentSeasonType, onSeasonChange }
       let weekKey = 'Unknown';
       
       if (seasonType === 'preseason') {
-        // Determine preseason week based on date
-        if (gameDate >= '2025-08-01' && gameDate <= '2025-08-10') {
+        // Determine preseason week based on corrected date ranges
+        if (gameDate >= '2025-08-07' && gameDate <= '2025-08-13') {
           weekKey = 'Preseason Week 1';
-        } else if (gameDate >= '2025-08-11' && gameDate <= '2025-08-20') {
+        } else if (gameDate >= '2025-08-14' && gameDate <= '2025-08-20') {
           weekKey = 'Preseason Week 2';
         } else if (gameDate >= '2025-08-21' && gameDate <= '2025-09-03') {
           weekKey = 'Preseason Week 3';

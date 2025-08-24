@@ -6,29 +6,101 @@ const MostRecentInterceptionsCard = ({ selectedTeam }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Function to parse player from interception text
+  const parsePlayerFromInterceptionText = (text) => {
+    // Example: "K.McCord pass deep right intended for D.Cooper INTERCEPTED by M.Moore at NYJ 20"
+    const interceptionMatch = text.match(/INTERCEPTED by ([A-Z]\.[\w-]+)/i);
+    if (interceptionMatch) {
+      return interceptionMatch[1];
+    }
+    
+    // Fallback - try to extract any player name
+    const playerMatch = text.match(/([A-Z]\.[\w-]+)/);
+    return playerMatch ? playerMatch[1] : 'Unknown Player';
+  };
+
+  // Function to get known comprehensive game files with interception data
+  const getKnownInterceptionGameFiles = () => {
+    // Known files with interception data from comprehensive files
+    return [
+      {
+        date: '2025-08-22',
+        gameId: '401772997',
+        path: '/data/preseason/comprehensive/2025-08-22_401772997_complete.json',
+        matchup: 'PHI @ NYJ'
+      },
+      {
+        date: '2025-08-19',
+        gameId: '401772973', 
+        path: '/data/preseason/comprehensive/2025-08-19_401772973_complete.json',
+        matchup: 'CIN @ WSH'
+      }
+    ];
+  };
+
   useEffect(() => {
     const loadInterceptionData = async () => {
       try {
         setLoading(true);
         setError(null);
 
-        const response = await fetch('/data/preseason/aggregated/interception_data.json');
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        console.log('Loading interceptions from comprehensive game files...');
+        
+        const knownGameFiles = getKnownInterceptionGameFiles();
+        const allInterceptions = [];
+        
+        // Load interception data from known game files
+        for (const gameFile of knownGameFiles) {
+          try {
+            const response = await fetch(gameFile.path);
+            if (response.ok) {
+              const gameData = await response.json();
+              
+              // Extract interceptions from play-by-play data
+              if (gameData.play_by_play && gameData.play_by_play.interceptions) {
+                gameData.play_by_play.interceptions.forEach(int => {
+                  const player = parsePlayerFromInterceptionText(int.text);
+                  
+                  // Extract teams from game data
+                  const teams = gameData.play_by_play.game_info?.teams || [];
+                  const homeTeam = teams.find(t => t.home_away === 'home');
+                  const awayTeam = teams.find(t => t.home_away === 'away');
+                  
+                  allInterceptions.push({
+                    game_id: gameData.game_id,
+                    date: gameData.date,
+                    player: player,
+                    text: int.text,
+                    id: int.id,
+                    home_team: homeTeam?.abbreviation || '',
+                    away_team: awayTeam?.abbreviation || '',
+                    matchup: gameFile.matchup
+                  });
+                });
+              }
+            }
+          } catch (fileError) {
+            // Silently skip files that don't exist or can't be loaded
+            continue;
+          }
         }
-
-        const data = await response.json();
+        
+        // Sort by date (most recent first)
+        allInterceptions.sort((a, b) => {
+          const dateA = new Date(a.date);
+          const dateB = new Date(b.date);
+          return dateB.getTime() - dateA.getTime();
+        });
         
         // Filter by selected team if specified
-        let filteredInterceptions = data;
+        let filteredInterceptions = allInterceptions;
         if (selectedTeam && selectedTeam !== 'ALL') {
-          filteredInterceptions = data.filter(int => 
-            int.team === selectedTeam || 
-            (int.opponent && int.opponent === selectedTeam) || 
-            (int.intercepting_team && int.intercepting_team === selectedTeam)
+          filteredInterceptions = allInterceptions.filter(int => 
+            int.home_team === selectedTeam || int.away_team === selectedTeam
           );
         }
 
+        console.log(`Found ${allInterceptions.length} total interceptions, showing ${Math.min(filteredInterceptions.length, 8)}`);
         setInterceptions(filteredInterceptions.slice(0, 8)); // Show top 8 most recent
       } catch (err) {
         console.error('Error loading interception data:', err);
@@ -104,7 +176,7 @@ const MostRecentInterceptionsCard = ({ selectedTeam }) => {
                     <span className="int-type-badge">Interception</span>
                   </div>
                   <div className="game-date">
-                    {new Date(int_data.date).toLocaleDateString('en-US', {
+                    {new Date(int_data.date + 'T12:00:00').toLocaleDateString('en-US', {
                       month: 'short',
                       day: 'numeric',
                       year: 'numeric'
@@ -114,17 +186,14 @@ const MostRecentInterceptionsCard = ({ selectedTeam }) => {
                 
                 <div className="interception-details">
                   <div className="team-info">
-                    {int_data.team && int_data.team !== 'TBD' ? (
+                    {int_data.home_team && int_data.away_team ? (
                       <>
-                        <span className="team-label">Team:</span>
-                        <span className="team-name intercepting-team">{int_data.team}</span>
-                        {int_data.opponent && int_data.opponent !== 'TBD' && (
-                          <>
-                            <span className="vs-separator">vs</span>
-                            <span className="team-name opponent-team">{int_data.opponent}</span>
-                          </>
-                        )}
+                        <span className="team-name home-team">{int_data.home_team}</span>
+                        <span className="vs-separator">vs</span>
+                        <span className="team-name away-team">{int_data.away_team}</span>
                       </>
+                    ) : int_data.matchup ? (
+                      <span className="matchup-info">{int_data.matchup}</span>
                     ) : (
                       <span className="team-placeholder">Team matchup processing...</span>
                     )}
