@@ -60,8 +60,11 @@ const Dashboard = ({ currentWeek, currentSeason }) => {
         
         console.log(`Loading NFL data for Week ${currentWeek}, ${currentSeason}...`);
         
-        // Load dashboard data package
-        const dashboardData = await nflDataService.loadDashboardData(currentWeek, currentSeason);
+        // Load dashboard data package and stats summary
+        const [dashboardData, statsSummary] = await Promise.all([
+          nflDataService.loadDashboardData(currentWeek, currentSeason),
+          nflDataService.loadStatsSummary()
+        ]);
         
         // Transform data for dashboard consumption
         const players = nflDataService.transformPlayerDataForDashboard(
@@ -87,9 +90,9 @@ const Dashboard = ({ currentWeek, currentSeason }) => {
         }
         
         const enrichedData = {
-          totalGames: dashboardData.weeklyData?.stats_summary?.total_files || 0,
-          totalTeams: teams.length,
-          totalPlayers: players.length,
+          totalGames: statsSummary.total_games || 0,
+          totalTeams: statsSummary.total_teams || teams.length || 32,
+          totalPlayers: statsSummary.total_players || players.length,
           currentWeek: currentWeek,
           season: currentSeason,
           recentGames: recentGames.slice(0, 5), // Show max 5 games

@@ -463,6 +463,28 @@ class NFLDataService {
   }
 
   /**
+   * Load stats summary from API
+   */
+  async loadStatsSummary() {
+    try {
+      const response = await fetch('http://localhost:9000/api/summary/stats');
+      if (response.ok) {
+        const data = await response.json();
+        return data;
+      }
+      throw new Error(`API request failed: ${response.status}`);
+    } catch (error) {
+      console.warn('Stats summary API not available:', error);
+      return {
+        total_games: 0,
+        total_players: 0,
+        total_teams: 32,
+        total_touchdowns: 0
+      };
+    }
+  }
+
+  /**
    * Load dashboard data package
    */
   async loadDashboardData(week = null, season = 2025) {
